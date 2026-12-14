@@ -12,5 +12,4 @@ This is a implementation of mini-pytorch of [10714 deep learning sytems](https:/
 # Packages required for running tests
 ```
 pip install numdifftools
-pip install git+https://github.com/dlsys10714/mugrade.git
 ```
