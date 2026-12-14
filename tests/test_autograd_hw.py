@@ -3,7 +3,6 @@ import sys
 sys.path.append("./python")
 sys.path.append("./apps")
 from simple_ml import *
-import numdifftools as nd
 
 import numpy as np
 import needle as ndl
@@ -660,16 +659,30 @@ def test_nn_epoch_ndl():
     y_one_hot = np.zeros((y.shape[0], 3))
     y_one_hot[np.arange(y.size), y] = 1
     y_ = ndl.Tensor(y_one_hot)
-    dW1 = nd.Gradient(
+    def numerical_gradient(f, x, eps=1e-5):
+        x = np.asarray(x, dtype=np.float64).copy()
+        grad = np.zeros_like(x)
+        for i in range(x.size):
+            x.flat[i] += eps
+            f1 = float(np.asarray(f(x)).item())
+            x.flat[i] -= 2 * eps
+            f2 = float(np.asarray(f(x)).item())
+            x.flat[i] += eps
+            grad.flat[i] = (f1 - f2) / (2 * eps)
+        return grad
+
+    dW1 = numerical_gradient(
         lambda W1_: softmax_loss(
             ndl.relu(X_ @ ndl.Tensor(W1_).reshape((5, 10))) @ W2, y_
-        ).numpy()
-    )(W1.numpy())
-    dW2 = nd.Gradient(
+        ).numpy(),
+        W1.numpy(),
+    )
+    dW2 = numerical_gradient(
         lambda W2_: softmax_loss(
             ndl.relu(X_ @ W1) @ ndl.Tensor(W2_).reshape((10, 3)), y_
-        ).numpy()
-    )(W2.numpy())
+        ).numpy(),
+        W2.numpy(),
+    )
     W1, W2 = nn_epoch(X, y, W1, W2, lr=1.0, batch=50)
     np.testing.assert_allclose(
         dW1.reshape(5, 10), W1_0 - W1.numpy(), rtol=1e-4, atol=1e-4
